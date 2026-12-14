@@ -2,8 +2,6 @@ manifest:
   remotes:
     - name: zmkfirmware
       url-base: https://github.com/zmkfirmware
-    - name: zzeneg
-      url-base: https://github.com/zzeneg
     # Additional modules containing boards/shields/custom code can be listed here as well
     # See https://docs.zephyrproject.org/3.2.0/develop/west/manifest.html#projects
   projects:
@@ -20,12 +18,6 @@ manifest:
       url: https://github.com/urob/zmk-auto-layer.git
       revision: 62c201934711369d50a28df12e1d055d05cb6460 # main @ 2026-05-21
       path: modules/zmk-auto-layer
-
-    # Raw HID transport for the keyview module. Legacy USB device stack API,
-    # which ZMK faaf39d9 still uses. Pinned to a commit like ZMK above.
-    - name: zmk-raw-hid
-      remote: zzeneg
-      revision: 6a37765dfab6197292e7a9f47305dcf87386d56a # main @ 2026-08-24
 
   self:
     path: config

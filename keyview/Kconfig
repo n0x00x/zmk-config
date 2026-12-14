@@ -1,8 +1,9 @@
 config KEYVIEW
-    bool "Send key and layer state to the host over Raw HID"
-    depends on RAW_HID
-    depends on !ZMK_SPLIT || ZMK_SPLIT_ROLE_CENTRAL
+    bool "Send key and layer state to the host over a raw HID interface"
     depends on ZMK_USB
+    depends on !ZMK_SPLIT || ZMK_SPLIT_ROLE_CENTRAL
+    imply USB_DEVICE_HID
     help
-      Sends one 32-byte Raw HID report per layer change and per key press
-      or release. The report format is in keyview/keyview.c.
+      Adds a second USB HID device (usage page 0xFF60, usage 0x61) and sends
+      one 32-byte report per layer change and per key press or release.
+      The report format is in keyview/keyview.c. There is no Bluetooth path.
