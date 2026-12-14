@@ -1,3 +1,5 @@
 build:
+  cmake: keyview
+  kconfig: keyview/Kconfig
   settings:
     board_root: .

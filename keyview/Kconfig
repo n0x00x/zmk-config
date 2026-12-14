@@ -1,0 +1,8 @@
+config KEYVIEW
+    bool "Send key and layer state to the host over Raw HID"
+    depends on RAW_HID
+    depends on !ZMK_SPLIT || ZMK_SPLIT_ROLE_CENTRAL
+    depends on ZMK_USB
+    help
+      Sends one 32-byte Raw HID report per layer change and per key press
+      or release. The report format is in keyview/keyview.c.
