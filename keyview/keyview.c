@@ -10,9 +10,10 @@
  *
  * Event listeners queue reports. One work item sends one report per run and
  * is resubmitted by the USB "IN done" callback, so the system workqueue never
- * waits for the host. A full queue drops the report. Any drop, or a send
- * while no host is ready, schedules a resync: one layer report, then a
- * release for every position that is not pressed. A resync step runs only
+ * waits for the host. A full queue drops the report. Any drop, a failed
+ * write, or a USB host becoming ready schedules a resync: one layer report,
+ * then one key report per position with its current state. The work retries
+ * every second while a resync waits for a host. A resync step runs only
  * when the queue is empty.
  */
 
@@ -28,6 +29,7 @@
 #include <zmk/event_manager.h>
 #include <zmk/events/layer_state_changed.h>
 #include <zmk/events/position_state_changed.h>
+#include <zmk/events/usb_conn_state_changed.h>
 #include <zmk/keymap.h>
 #include <zmk/usb.h>
 
@@ -41,6 +43,7 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #define KEYVIEW_REPORT_SIZE 32
 #define KEYVIEW_QUEUE_DEPTH 32
 #define KEYVIEW_STALL_MS 100
+#define KEYVIEW_RETRY_MS 1000
 
 #define KEYVIEW_USAGE_PAGE_LO 0x60
 #define KEYVIEW_USAGE_PAGE_HI 0xFF
@@ -81,13 +84,13 @@ static uint32_t keyview_dropped;
 static uint8_t keyview_tx[KEYVIEW_REPORT_SIZE];
 
 static void keyview_send_work_cb(struct k_work *work);
-static K_WORK_DEFINE(keyview_send_work, keyview_send_work_cb);
+static K_WORK_DELAYABLE_DEFINE(keyview_send_work, keyview_send_work_cb);
 
 static void keyview_in_ready_cb(const struct device *dev) {
     k_spinlock_key_t key = k_spin_lock(&keyview_lock);
     keyview_busy = false;
     k_spin_unlock(&keyview_lock, key);
-    k_work_submit(&keyview_send_work);
+    k_work_reschedule(&keyview_send_work, K_NO_WAIT);
 }
 
 static const struct hid_ops keyview_ops = {
@@ -119,7 +122,7 @@ static void keyview_request_resync_locked(void) {
     keyview_resync_step = 0;
 }
 
-/* Build the next resync report. Return false when none is left. */
+/* Build the next resync report: layer state, then each position as it is now. */
 static bool keyview_next_resync(struct keyview_report *r) {
     k_spinlock_key_t key = k_spin_lock(&keyview_lock);
     bool found = false;
@@ -131,10 +134,8 @@ static bool keyview_next_resync(struct keyview_report *r) {
             keyview_fill_layer(r);
         } else if (step <= KEYVIEW_KEY_COUNT) {
             uint8_t pos = step - 1;
-            if ((keyview_pressed & BIT64(pos)) == 0) {
-                found = true;
-                keyview_fill_key(r, pos, false);
-            }
+            found = true;
+            keyview_fill_key(r, pos, (keyview_pressed & BIT64(pos)) != 0);
         }
         if (keyview_resync_step > KEYVIEW_KEY_COUNT) {
             keyview_resync_pending = false;
@@ -157,7 +158,9 @@ static void keyview_send_work_cb(struct k_work *work) {
     k_spin_unlock(&keyview_lock, key);
 
     if (busy) {
-        return; // The IN done callback resubmits this work.
+        // The IN done callback resubmits this work. The timer covers a lost callback.
+        k_work_reschedule(&keyview_send_work, K_MSEC(KEYVIEW_STALL_MS));
+        return;
     }
 
     if (!zmk_usb_is_hid_ready()) {
@@ -169,6 +172,13 @@ static void keyview_send_work_cb(struct k_work *work) {
             key = k_spin_lock(&keyview_lock);
             keyview_request_resync_locked();
             k_spin_unlock(&keyview_lock, key);
+        }
+        // Retry while a resync waits for a host. The USB event also wakes this work.
+        key = k_spin_lock(&keyview_lock);
+        bool pending = keyview_resync_pending;
+        k_spin_unlock(&keyview_lock, key);
+        if (pending) {
+            k_work_reschedule(&keyview_send_work, K_MSEC(KEYVIEW_RETRY_MS));
         }
         return;
     }
@@ -189,6 +199,7 @@ static void keyview_send_work_cb(struct k_work *work) {
         keyview_busy = false;
         keyview_request_resync_locked();
         k_spin_unlock(&keyview_lock, key);
+        k_work_reschedule(&keyview_send_work, K_MSEC(KEYVIEW_RETRY_MS));
     }
 }
 
@@ -199,11 +210,23 @@ static void keyview_enqueue(const struct keyview_report *report) {
         keyview_request_resync_locked();
         k_spin_unlock(&keyview_lock, key);
     }
-    k_work_submit(&keyview_send_work);
+    k_work_reschedule(&keyview_send_work, K_NO_WAIT);
 }
 
 static int keyview_listener(const zmk_event_t *eh) {
     struct keyview_report report;
+
+    const struct zmk_usb_conn_state_changed *usb = as_zmk_usb_conn_state_changed(eh);
+    if (usb != NULL) {
+        if (usb->conn_state == ZMK_USB_CONN_HID) {
+            // A host just became ready. It knows nothing yet, so send the full state.
+            k_spinlock_key_t key = k_spin_lock(&keyview_lock);
+            keyview_request_resync_locked();
+            k_spin_unlock(&keyview_lock, key);
+            k_work_reschedule(&keyview_send_work, K_NO_WAIT);
+        }
+        return ZMK_EV_EVENT_BUBBLE;
+    }
 
     if (as_zmk_layer_state_changed(eh) != NULL) {
         keyview_fill_layer(&report);
@@ -231,6 +254,7 @@ static int keyview_listener(const zmk_event_t *eh) {
 ZMK_LISTENER(keyview, keyview_listener);
 ZMK_SUBSCRIPTION(keyview, zmk_layer_state_changed);
 ZMK_SUBSCRIPTION(keyview, zmk_position_state_changed);
+ZMK_SUBSCRIPTION(keyview, zmk_usb_conn_state_changed);
 
 static int keyview_init(void) {
     keyview_dev = device_get_binding("HID_1");
