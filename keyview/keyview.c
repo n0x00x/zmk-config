@@ -25,6 +25,7 @@
 #include <zephyr/usb/usb_device.h>
 #include <zephyr/usb/class/usb_hid.h>
 #include <zephyr/logging/log.h>
+#include <zephyr/drivers/hwinfo.h>
 
 #include <zmk/event_manager.h>
 #include <zmk/events/layer_state_changed.h>
@@ -152,6 +153,7 @@ static void keyview_send_work_cb(struct k_work *work) {
 
     if (keyview_busy && (k_uptime_get() - keyview_busy_since) > KEYVIEW_STALL_MS) {
         keyview_busy = false; // The host did not take the last report. Move on.
+        LOG_WRN("keyview: stall");
         keyview_request_resync_locked();
     }
     bool busy = keyview_busy;
@@ -193,7 +195,9 @@ static void keyview_send_work_cb(struct k_work *work) {
     keyview_busy_since = k_uptime_get();
     k_spin_unlock(&keyview_lock, key);
 
+    LOG_INF("keyview: send type=%u b3=%u b4=%u", keyview_tx[2], keyview_tx[3], keyview_tx[4]);
     int err = hid_int_ep_write(keyview_dev, keyview_tx, sizeof(keyview_tx), NULL);
+    LOG_INF("keyview: write err=%d", err);
     if (err != 0) {
         key = k_spin_lock(&keyview_lock);
         keyview_busy = false;
@@ -260,6 +264,10 @@ ZMK_SUBSCRIPTION(keyview, zmk_position_state_changed);
 ZMK_SUBSCRIPTION(keyview, zmk_usb_conn_state_changed);
 
 static int keyview_init(void) {
+    uint32_t cause = 0;
+    int herr = hwinfo_get_reset_cause(&cause);
+    LOG_INF("keyview: init, reset cause=0x%08x err=%d", cause, herr);
+    (void)hwinfo_clear_reset_cause();
     keyview_dev = device_get_binding("HID_1");
     if (keyview_dev == NULL) {
         LOG_ERR("keyview: HID_1 device not found");

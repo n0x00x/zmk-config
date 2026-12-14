@@ -9,6 +9,7 @@ include:
 
   - board: nice_nano//zmk
     shield: cradio_left
+    snippet: zmk-usb-logging
     artifact-name: cradio_left
 
   - board: nice_nano//zmk
