@@ -204,6 +204,9 @@ static void keyview_send_work_cb(struct k_work *work) {
 }
 
 static void keyview_enqueue(const struct keyview_report *report) {
+    if (!IS_ENABLED(CONFIG_KEYVIEW_SEND)) {
+        return;
+    }
     if (k_msgq_put(&keyview_queue, report, K_NO_WAIT) != 0) {
         k_spinlock_key_t key = k_spin_lock(&keyview_lock);
         keyview_dropped++;
@@ -218,7 +221,7 @@ static int keyview_listener(const zmk_event_t *eh) {
 
     const struct zmk_usb_conn_state_changed *usb = as_zmk_usb_conn_state_changed(eh);
     if (usb != NULL) {
-        if (usb->conn_state == ZMK_USB_CONN_HID) {
+        if (IS_ENABLED(CONFIG_KEYVIEW_SEND) && usb->conn_state == ZMK_USB_CONN_HID) {
             // A host just became ready. It knows nothing yet, so send the full state.
             k_spinlock_key_t key = k_spin_lock(&keyview_lock);
             keyview_request_resync_locked();

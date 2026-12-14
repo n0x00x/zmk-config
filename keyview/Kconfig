@@ -7,3 +7,8 @@ config KEYVIEW
       Adds a second USB HID device (usage page 0xFF60, usage 0x61) and sends
       one 32-byte report per layer change and per key press or release.
       The report format is in keyview/keyview.c. There is no Bluetooth path.
+
+config KEYVIEW_SEND
+    bool "Send keyview reports (off registers the interface only, for USB tests)"
+    depends on KEYVIEW
+    default y
