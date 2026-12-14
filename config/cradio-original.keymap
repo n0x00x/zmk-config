@@ -7,12 +7,14 @@
 #include <dt-bindings/zmk/bt.h>
 #include <dt-bindings/zmk/outputs.h>
 #include <dt-bindings/zmk/ext_power.h>
+#include <dt-bindings/zmk/pointing.h>
 
 // ---------- Layer indexes ----------
 #define BASE    0 
 #define NUMSYM  1
 #define NAV     2
 #define SYSTEM  3
+#define MOUSE   4
 
 
 // ---------- Home-row Mods via single hold-tap ----------
@@ -106,8 +108,8 @@
         //│  F11     │  F12     │  Mute    │  VOL DN  │ VOL UP   │   │ PLAY/PS  │  LEFT    │  UP      │ RIGHT    │          │
 	     &kp F11    &kp F12   &kp K_MUTE &kp C_VOL_DN &kp C_VOL_UP   &kp C_PP     &kp LARW   &kp UARW    &kp RARW   &none
         //├──────────┼──────────┼──────────┼──────────┼──────────┤   ├──────────┼──────────┼──────────┼──────────┼──────────┤
-        //│          │          │          │          │ PREV     │   │ NEXT     │          │ DOWN     │   DEL    │          │
-	     &none     &none       &none      &none      &kp C_PREV     &kp C_NEXT  &none       &kp DARW    &kp DEL  &num_word NUMSYM
+        //│          │          │          │          │ PREV     │   │ NEXT     │ MOUSE TOG│ DOWN     │   DEL    │          │
+	     &none     &none       &none      &none      &kp C_PREV     &kp C_NEXT  &tog MOUSE  &kp DARW    &kp DEL  &num_word NUMSYM
         //╰──────────┴──────────┴──────────┼──────────┼──────────┤   ├──────────┼──────────┼──────────┴──────────┴──────────╯
 	                                             &trans     &trans         &trans     &trans
         //                                 ╰──────────┴──────────╯   ╰──────────┴──────────╯
@@ -130,6 +132,24 @@
         //                                 ╰──────────┴──────────╯   ╰──────────┴──────────╯
             >;
         };
+
+        mouse_layer {
+            // Toggled from NAV (hold Tab, tap M). Arrows in the NAV places move the pointer.
+            // Exit with the / key or with NAV + M again.
+            bindings = <
+        //╭──────────┬──────────┬──────────┬──────────┬──────────╮   ╭──────────┬──────────┬──────────┬──────────┬──────────╮
+        //│          │          │          │          │          │   │          │ SCRL UP  │          │SCRL DOWN │          │
+             &none      &none      &none      &none      &none          &none   &msc SCRL_UP &none  &msc SCRL_DOWN &none
+        //├──────────┼──────────┼──────────┼──────────┼──────────┤   ├──────────┼──────────┼──────────┼──────────┼──────────┤
+        //│          │ MID CLK  │ RIGHT CLK│ LEFT CLK │          │   │          │  LEFT    │  UP      │  RIGHT   │          │
+             &none   &mkp MCLK  &mkp RCLK  &mkp LCLK    &none          &none  &mmv MOVE_LEFT &mmv MOVE_UP &mmv MOVE_RIGHT &none
+        //├──────────┼──────────┼──────────┼──────────┼──────────┤   ├──────────┼──────────┼──────────┼──────────┼──────────┤
+        //│          │          │          │          │          │   │          │          │  DOWN    │          │ EXIT     │
+             &none      &none      &none      &none      &none          &none      &trans &mmv MOVE_DOWN &none  &tog MOUSE
+        //╰──────────┴──────────┴──────────┼──────────┼──────────┤   ├──────────┼──────────┼──────────┴──────────┴──────────╯
+                                             &trans     &trans         &trans     &trans
+        //                                 ╰──────────┴──────────╯   ╰──────────┴──────────╯
+            >;
+        };
     };
 };
-
