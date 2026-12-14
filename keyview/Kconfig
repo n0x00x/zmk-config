@@ -1,9 +1,9 @@
 config KEYVIEW
-    bool "Send key and layer state to the host over a raw HID interface"
-    depends on ZMK_USB
+    bool "Send key and layer state to the Mac over a Bluetooth GATT service"
+    depends on ZMK_BLE
     depends on !ZMK_SPLIT || ZMK_SPLIT_ROLE_CENTRAL
-    imply USB_DEVICE_HID
     help
-      Adds a second USB HID device (usage page 0xFF60, usage 0x61) and sends
-      one 32-byte report per layer change and per key press or release.
-      The report format is in keyview/keyview.c. There is no Bluetooth path.
+      Adds a custom GATT service with one notify characteristic. It sends one
+      20-byte notification per layer change and per key press or release, to
+      the active Bluetooth profile only, after that host subscribed over an
+      encrypted link. The report format is in keyview/keyview.c.
