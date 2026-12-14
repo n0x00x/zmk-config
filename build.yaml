@@ -14,3 +14,25 @@ include:
   - board: nice_nano//zmk
     shield: cradio_right
     artifact-name: cradio_right
+
+  # Prospector dongle setup. The dongle is the central, both halves are
+  # peripherals. The three builds above stay for the current two-part setup.
+  # Moving between the two setups needs settings_reset on every part.
+  - board: xiao_ble//zmk
+    shield: settings_reset
+    artifact-name: settings_reset_xiao_ble
+
+  - board: xiao_ble//zmk
+    shield: cradio_dongle prospector_adapter
+    artifact-name: cradio_dongle_prospector
+    cmake-args: -DCONFIG_ZMK_SLEEP=n -DCONFIG_PROSPECTOR_USE_AMBIENT_LIGHT_SENSOR=n -DCONFIG_ZMK_POINTING=y -DCONFIG_ZMK_BLE_EXPERIMENTAL_CONN=y -DCONFIG_ZMK_BLE_EXPERIMENTAL_SEC=y -DCONFIG_ZMK_BLE_PASSKEY_ENTRY=n -DCONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_PROXY=y
+
+  - board: nice_nano//zmk
+    shield: cradio_left
+    artifact-name: cradio_left_peripheral
+    cmake-args: -DCONFIG_ZMK_SPLIT_ROLE_CENTRAL=n
+
+  - board: nice_nano//zmk
+    shield: cradio_right
+    artifact-name: cradio_right_peripheral
+    cmake-args: -DCONFIG_ZMK_SPLIT_ROLE_CENTRAL=n

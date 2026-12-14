@@ -2,6 +2,8 @@ manifest:
   remotes:
     - name: zmkfirmware
       url-base: https://github.com/zmkfirmware
+    - name: carrefinho
+      url-base: https://github.com/carrefinho
     # Additional modules containing boards/shields/custom code can be listed here as well
     # See https://docs.zephyrproject.org/3.2.0/develop/west/manifest.html#projects
   projects:
@@ -18,6 +20,14 @@ manifest:
       url: https://github.com/urob/zmk-auto-layer.git
       revision: 62c201934711369d50a28df12e1d055d05cb6460 # main @ 2026-05-21
       path: modules/zmk-auto-layer
+
+    # Prospector dongle display. Pinned by sha because the branch is marked
+    # work in progress. This commit targets the Zephyr 4.1 ZMK main and uses
+    # zmk_endpoint_get_selected() and the xiao_ble//zmk board, as faaf39d9 does.
+    - name: prospector-zmk-module
+      remote: carrefinho
+      revision: ed98221f3b52b7066dbb10ba3af8a29150b93a5a # feat/new-status-screens @ 2026-02-17
+      path: modules/prospector-zmk-module
 
   self:
     path: config
