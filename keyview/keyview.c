@@ -12,9 +12,10 @@
  *                 bytes 5..8 layer bitmask (uint32 LE), byte 9 highest layer
  * 20 bytes fit the smallest Bluetooth packet (ATT MTU 23), so no MTU exchange is needed.
  *
- * Event listeners queue reports. One work item sends one notification per run. The
- * "sent" callback of that notification resubmits the work, so only one is in flight.
- * Any drop, a failed send, a new subscription or a profile change schedules a resync:
+ * Event listeners queue reports. One work item sends up to KEYVIEW_BURST notifications
+ * per run, so several leave in one connection event. When the stack is out of buffers
+ * the report is kept and sent again after the next "sent" callback or a short retry.
+ * Any other failed send, a new subscription or a profile change schedules a resync:
  * one layer report, then one key report per position with its current state.
  */
 
@@ -44,7 +45,8 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #define KEYVIEW_KEY_COUNT 34
 #define KEYVIEW_REPORT_SIZE 20
 #define KEYVIEW_QUEUE_DEPTH 32
-#define KEYVIEW_STALL_MS 500
+#define KEYVIEW_BURST 4
+#define KEYVIEW_BUSY_RETRY_MS 20
 #define KEYVIEW_RETRY_MS 1000
 
 /* Service 186f08da-91c1-4a32-b750-1e4324668dab, report 6bb0444c-b736-4fb9-aa32-daf0c6e2041d */
@@ -64,8 +66,10 @@ static struct k_spinlock keyview_lock;
 static uint64_t keyview_pressed;     /* bit n set while position n is down */
 static bool keyview_resync_pending;
 static uint8_t keyview_resync_step;  /* 0 = layer report, 1..34 = position step-1 */
-static bool keyview_busy;            /* a notification is in flight */
-static int64_t keyview_busy_since;
+
+/* Used only by the send work, which never runs twice at once. */
+static struct keyview_report keyview_pending;
+static bool keyview_has_pending;
 
 static void keyview_send_work_cb(struct k_work *work);
 static K_WORK_DELAYABLE_DEFINE(keyview_send_work, keyview_send_work_cb);
@@ -142,9 +146,7 @@ static bool keyview_next_resync(struct keyview_report *r) {
 }
 
 static void keyview_sent_cb(struct bt_conn *conn, void *user_data) {
-    k_spinlock_key_t key = k_spin_lock(&keyview_lock);
-    keyview_busy = false;
-    k_spin_unlock(&keyview_lock, key);
+    // A buffer is free again. Send whatever waits.
     k_work_reschedule(&keyview_send_work, K_NO_WAIT);
 }
 
@@ -155,6 +157,7 @@ static void keyview_discard_queue(void) {
     while (k_msgq_get(&keyview_queue, &report, K_NO_WAIT) == 0) {
         discarded = true;
     }
+    keyview_has_pending = false;
     if (discarded) {
         k_spinlock_key_t key = k_spin_lock(&keyview_lock);
         keyview_request_resync_locked();
@@ -163,22 +166,6 @@ static void keyview_discard_queue(void) {
 }
 
 static void keyview_send_work_cb(struct k_work *work) {
-    struct keyview_report report;
-    k_spinlock_key_t key = k_spin_lock(&keyview_lock);
-
-    if (keyview_busy && (k_uptime_get() - keyview_busy_since) > KEYVIEW_STALL_MS) {
-        keyview_busy = false; // The sent callback never came, for example after a disconnect.
-        keyview_request_resync_locked();
-    }
-    bool busy = keyview_busy;
-    k_spin_unlock(&keyview_lock, key);
-
-    if (busy) {
-        // The sent callback resubmits this work. The timer covers a lost callback.
-        k_work_reschedule(&keyview_send_work, K_MSEC(KEYVIEW_STALL_MS));
-        return;
-    }
-
     if (!zmk_ble_active_profile_is_connected()) {
         // The profile change or the next subscription starts a resync.
         keyview_discard_queue();
@@ -198,35 +185,46 @@ static void keyview_send_work_cb(struct k_work *work) {
         return;
     }
 
-    if (k_msgq_get(&keyview_queue, &report, K_NO_WAIT) != 0 && !keyview_next_resync(&report)) {
-        bt_conn_unref(conn);
-        return;
+    for (int sent = 0; sent < KEYVIEW_BURST; sent++) {
+        if (!keyview_has_pending) {
+            if (k_msgq_get(&keyview_queue, &keyview_pending, K_NO_WAIT) != 0 &&
+                !keyview_next_resync(&keyview_pending)) {
+                break; // Nothing left to send.
+            }
+            keyview_has_pending = true;
+        }
+
+        // The stack copies the data into its own buffer before this call returns.
+        struct bt_gatt_notify_params params = {
+            .attr = KEYVIEW_VALUE_ATTR,
+            .data = keyview_pending.data,
+            .len = sizeof(keyview_pending.data),
+            .func = keyview_sent_cb,
+        };
+        int err = bt_gatt_notify_cb(conn, &params);
+
+        if (err == -ENOMEM) {
+            // Out of buffers. Keep the report. A sent callback or this timer sends it.
+            k_work_reschedule(&keyview_send_work, K_MSEC(KEYVIEW_BUSY_RETRY_MS));
+            break;
+        }
+        keyview_has_pending = false;
+        if (err != 0) {
+            // A dropped link or a refused send. Send the full state again later.
+            LOG_DBG("keyview: notify failed %d", err);
+            k_spinlock_key_t key = k_spin_lock(&keyview_lock);
+            keyview_request_resync_locked();
+            k_spin_unlock(&keyview_lock, key);
+            k_work_reschedule(&keyview_send_work, K_MSEC(KEYVIEW_RETRY_MS));
+            break;
+        }
+        if (sent == KEYVIEW_BURST - 1) {
+            // More may wait. Let other work run first, then continue.
+            k_work_reschedule(&keyview_send_work, K_NO_WAIT);
+        }
     }
 
-    key = k_spin_lock(&keyview_lock);
-    keyview_busy = true;
-    keyview_busy_since = k_uptime_get();
-    k_spin_unlock(&keyview_lock, key);
-
-    // The stack copies the data into its own buffer, so the report can live on this stack.
-    struct bt_gatt_notify_params params = {
-        .attr = KEYVIEW_VALUE_ATTR,
-        .data = report.data,
-        .len = sizeof(report.data),
-        .func = keyview_sent_cb,
-    };
-    int err = bt_gatt_notify_cb(conn, &params);
     bt_conn_unref(conn);
-
-    if (err != 0) {
-        // Out of buffers or a dropped link. Send the full state again later.
-        LOG_DBG("keyview: notify failed %d", err);
-        key = k_spin_lock(&keyview_lock);
-        keyview_busy = false;
-        keyview_request_resync_locked();
-        k_spin_unlock(&keyview_lock, key);
-        k_work_reschedule(&keyview_send_work, K_MSEC(KEYVIEW_RETRY_MS));
-    }
 }
 
 static void keyview_enqueue(const struct keyview_report *report) {
@@ -242,7 +240,7 @@ static int keyview_listener(const zmk_event_t *eh) {
     struct keyview_report report;
 
     if (as_zmk_ble_active_profile_changed(eh) != NULL) {
-        keyview_discard_queue();
+        // Only the send work touches the queue's pending report, so just ask for a resync.
         keyview_request_resync();
         return ZMK_EV_EVENT_BUBBLE;
     }
