@@ -7,7 +7,17 @@
 #include <dt-bindings/zmk/bt.h>
 #include <dt-bindings/zmk/outputs.h>
 #include <dt-bindings/zmk/ext_power.h>
+// Mouse speed (Nick 2026-12-14: the defaults were too slow to cross the screen).
+// Top speed doubles from the ZMK default 600. Scroll stays at the default 10.
+#define ZMK_POINTING_DEFAULT_MOVE_VAL 1200
 #include <dt-bindings/zmk/pointing.h>
+
+// The pointer speeds up evenly over 0.3 s, so a quick tap still moves it a few pixels.
+// A quadratic ramp (exponent 2) left quick taps under one pixel (Nick 2026-12-14).
+&mmv {
+    time-to-max-speed-ms = <300>;
+    acceleration-exponent = <1>;
+};
 
 // ---------- Layer indexes ----------
 #define BASE    0 
