@@ -12,10 +12,11 @@
 #define ZMK_POINTING_DEFAULT_MOVE_VAL 1200
 #include <dt-bindings/zmk/pointing.h>
 
-// The pointer starts slow for small aims, then speeds up over 0.4 s (default 0.3 s, linear).
+// The pointer speeds up evenly over 0.3 s, so a quick tap still moves it a few pixels.
+// A quadratic ramp (exponent 2) left quick taps under one pixel (Nick 2026-12-14).
 &mmv {
-    time-to-max-speed-ms = <400>;
-    acceleration-exponent = <2>;
+    time-to-max-speed-ms = <300>;
+    acceleration-exponent = <1>;
 };
 
 // ---------- Layer indexes ----------
