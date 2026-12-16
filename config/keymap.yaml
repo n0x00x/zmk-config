@@ -45,8 +45,8 @@ layers:
     - {type: held}
   left:
   - [F1, F2, F3, F4, F5, F6, F7, F8, F9, F10]
-  - [F11, F12, MUTE, VOL DN, VOL UP, PP, LEFT, UP, RIGHT, '']
-  - ['', '', '', '', PREV, NEXT, '', DOWN, DEL, '']
+  - [F11, F12, MUTE, VOL DN, VOL UP, PP, LEFT, UP, RIGHT, {t: WAKE, h: F20}]
+  - ['', GLOBE, '', '', PREV, NEXT, MOUSE TOG, DOWN, DEL, NUM WORD]
   - - {type: held}
     - {t: ▽, type: trans}
     - {t: ▽, type: trans}
@@ -86,3 +86,20 @@ layers:
     - {t: ▽, type: trans}
     - {t: ▽, type: trans}
     - {type: held}
+  mouse:
+  - ['', '', '', '', '', '', SCRL UP, '', SCRL DN, '']
+  - ['', MID CLK, RIGHT CLK, LEFT CLK, '', '', LEFT, UP, RIGHT, '']
+  - - ''
+    - ''
+    - ''
+    - ''
+    - ''
+    - ''
+    - {t: ▽, type: trans}
+    - DOWN
+    - ''
+    - EXIT
+  - - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
