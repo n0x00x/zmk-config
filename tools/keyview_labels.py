@@ -3,9 +3,9 @@
 
 Reads config/cradio-original.keymap and writes one entry per layer and per
 key position (34 keys). Labels are short. A hold-tap gives a tap label and a
-hold label. &trans shows the label of the layer below by index, &none is empty.
-The Windows overlay layers and the slow-pointer layer (OVERLAY_LAYERS) are skipped
-when &trans looks below, so every layer shows the macOS view of the keys under it.
+hold label. &trans shows the label from the next active layer with a
+non-transparent binding, and &none is empty.
+Windows overlays use their corresponding macOS layers for fallback labels.
 The keymap stays the only home of the bindings. This file only translates them.
 
   keyview_labels.py            write config/keyview.json
@@ -47,9 +47,18 @@ PARAMS.update({name: 2 for name in HOLD_TAPS})
 # &df takes a command and a layer, like &df DF_SEL 1. param_count reads it as 2.
 DF_LABELS = {"0": "MAC LYR", "1": "WIN LYR"}
 
-# Layers that only change a few keys on top of the layer below them. &trans skips
-# them when it looks for the label underneath.
-OVERLAY_LAYERS = ("WIN", "NUMSYM_WIN", "NAV_WIN", "MSLOW")
+# Active layers to consult for &trans, in priority order for each layer view.
+ACTIVE_BELOW = {
+    "BASE": (),
+    "WIN": ("BASE",),
+    "NUMSYM": ("BASE",),
+    "NUMSYM_WIN": ("NUMSYM", "BASE"),
+    "NAV": ("BASE",),
+    "NAV_WIN": ("NAV", "BASE"),
+    "SYSTEM": ("NAV", "NUMSYM", "BASE"),
+    "MOUSE": ("BASE",),
+    "MSLOW": ("MOUSE", "BASE"),
+}
 
 # &mo layer labels. Any other layer shows its own name.
 MO_LABELS = {"MSLOW": "SLOW"}
@@ -245,28 +254,32 @@ def build(keymap_path):
     for idx, n in enumerate(names):
         if n in defines and defines[n] != idx:
             raise KeymapError("layer %s has index %d in the keymap but #define %d" % (n, idx, defines[n]))
-    parsed = []
+    layer_names = set(names)
+    fallback_names = {below for chain in ACTIVE_BELOW.values() for below in chain}
+    unknown = (ACTIVE_BELOW.keys() | fallback_names) - layer_names
+    missing = layer_names - ACTIVE_BELOW.keys()
+    if unknown:
+        raise KeymapError("ACTIVE_BELOW names unknown layers: " + ", ".join(sorted(unknown)))
+    if missing:
+        raise KeymapError("ACTIVE_BELOW is missing layers: " + ", ".join(sorted(missing)))
+    parsed = {}
     for n, b in layers:
         bindings = parse_bindings(b)
         if len(bindings) != KEY_COUNT:
             raise KeymapError("layer %s has %d keys, expected %d" % (n, len(bindings), KEY_COUNT))
-        parsed.append(bindings)
+        parsed[n] = bindings
     resolved = []
-    for li, bindings in enumerate(parsed):
+    for n, bindings in parsed.items():
         keys = []
         for pos, b in enumerate(bindings):
-            lab = label(b, names, names[li])
-            below = li
-            while lab is None:
-                below -= 1
-                if below < 0:
-                    lab = ("", "")
-                elif names[below] in OVERLAY_LAYERS:
-                    continue
-                else:
-                    lab = label(parsed[below][pos], names, names[below])
-            keys.append({"tap": lab[0], "hold": lab[1]})
-        resolved.append({"name": names[li], "keys": keys})
+            lab = label(b, names, n)
+            for below in ACTIVE_BELOW[n]:
+                if lab is not None:
+                    break
+                lab = label(parsed[below][pos], names, below)
+            tap, hold = lab if lab is not None else ("", "")
+            keys.append({"tap": tap, "hold": hold})
+        resolved.append({"name": n, "keys": keys})
     return {"layers": resolved}
 
 
