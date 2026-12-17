@@ -55,7 +55,9 @@ class RealKeymap(unittest.TestCase):
         self.assertEqual(self.key("NAV", 26)["tap"], "MOUSE")
 
     def test_none_is_empty_and_trans_shows_layer_below(self):
-        self.assertEqual(self.key("NAV", 19), {"tap": "", "hold": ""})
+        self.assertEqual(self.key("NAV", 20), {"tap": "", "hold": ""})
+        self.assertEqual(self.key("NAV", 19)["tap"], "WAKE")
+        self.assertEqual(self.key("NAV", 21)["tap"], "GLOBE")
         # NUMSYM position 17 is &trans over BASE I.
         self.assertEqual(self.key("NUMSYM", 17), self.key("BASE", 17))
         # MOUSE position 26 is &trans. Chain MOUSE, SYSTEM, NAV, NUMSYM, BASE

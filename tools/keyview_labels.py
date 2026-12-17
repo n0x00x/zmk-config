@@ -49,6 +49,7 @@ KEY_LABELS = {
     "LARW": "←", "UARW": "↑", "RARW": "→", "DARW": "↓",
     "K_MUTE": "MUTE", "C_VOL_DN": "VOL-", "C_VOL_UP": "VOL+",
     "C_PP": "PLAY", "C_PREV": "PREV", "C_NEXT": "NEXT",
+    "F20": "WAKE", "GLOBE": "GLOBE",
 }
 
 OTHER_LABELS = {

@@ -19,6 +19,13 @@
     acceleration-exponent = <1>;
 };
 
+// Tab (NAV) and Space (NUMSYM) thumbs. A hold with no other key now still
+// types Tab or Space when released (Nick 2026-12-17). Before this, a slow Tab
+// sent nothing. Keystats counted 53 such Tab holds and 21 Space holds in 5 days.
+&lt {
+    retro-tap;
+};
+
 // ---------- Layer indexes ----------
 #define BASE    0 
 #define NUMSYM  1
