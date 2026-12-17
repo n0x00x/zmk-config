@@ -41,7 +41,7 @@ PARAMS = {
 
 # Hold-taps that take a modifier and a key, like &ht LSHFT A. The positional
 # home-row mods differ only in when they hold, so they share one label rule.
-HOLD_TAPS = ("ht", "hm_ld", "hm_lf", "hm_rj", "hm_rk", "hm_rl")
+HOLD_TAPS = ("ht", "hm_l", "hm_rj", "hm_rk", "hm_rl")
 PARAMS.update({name: 2 for name in HOLD_TAPS})
 
 # &df takes a command and a layer, like &df DF_SEL 1. param_count reads it as 2.
@@ -103,7 +103,7 @@ NO_PARAM_LABELS = {
 }
 
 MACROS = {
-    "HRML": ["&ht LSHFT {0}", "&hm_ld LALT {1}", "&hm_ld LCTRL {2}", "&hm_lf LGUI {3}"],
+    "HRML": ["&ht LSHFT {0}", "&hm_l LALT {1}", "&hm_l LCTRL {2}", "&hm_l LGUI {3}"],
     "HRMR": ["&hm_rj RGUI {0}", "&hm_rk RCTRL {1}", "&hm_rl RALT {2}", "&ht RSHFT {3}"],
 }
 
