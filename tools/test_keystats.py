@@ -139,18 +139,39 @@ class Pairs(unittest.TestCase):
 
 class Layers(unittest.TestCase):
     def test_numsym_layer_output_and_system_use(self):
-        lines = ([ln(900, "set_layer_state: layer_changed: layer 1 state 1 locked 0")]
+        lines = ([ln(900, "set_layer_state: layer_changed: layer 2 state 1 locked 0")]
                  + kp(1000, 1, 0x1F)
-                 + [ln(1100, "set_layer_state: layer_changed: layer 1 state 0 locked 0"),
-                    ln(2000, "conditional_layer_activate: layer 3"),
+                 + [ln(1100, "set_layer_state: layer_changed: layer 2 state 0 locked 0"),
+                    ln(2000, "conditional_layer_activate: layer 6"),
                     ln(2100, "zmk_ble_prof_select: profile 2"),
-                    ln(2200, "conditional_layer_deactivate: layer 3"),
-                    ln(4000, "conditional_layer_activate: layer 3"),
-                    ln(4200, "conditional_layer_deactivate: layer 3")])
+                    ln(2200, "conditional_layer_deactivate: layer 6"),
+                    ln(4000, "conditional_layer_activate: layer 6"),
+                    ln(4200, "conditional_layer_deactivate: layer 6")])
         r = run(lines)
         self.assertEqual(r["keys"], {"NUMSYM": {"1": {"2": 1}}})
         self.assertEqual(r["profiles"], {"2": 1})
         self.assertEqual(r["system_layer"], {"activations": 2, "used": 1})
+
+    def test_win_overlay_conditional_layers_are_not_system(self):
+        # NUMSYM_WIN is layer 3 and NAV_WIN is layer 5. Neither is the SYSTEM layer.
+        lines = [ln(2000, "conditional_layer_activate: layer 3"),
+                 ln(2100, "conditional_layer_deactivate: layer 3"),
+                 ln(3000, "conditional_layer_activate: layer 5"),
+                 ln(3100, "conditional_layer_deactivate: layer 5"),
+                 ln(4000, "conditional_layer_activate: layer 6"),
+                 ln(4100, "conditional_layer_deactivate: layer 6")]
+        self.assertEqual(run(lines)["system_layer"], {"activations": 1, "used": 0})
+
+    def test_table_1_log_reads_layer_3_as_system_and_layer_1_as_numsym(self):
+        s = ks.Summarizer(1)
+        for line in ([ln(900, "set_layer_state: layer_changed: layer 1 state 1 locked 0")] + kp(1000, 1, 0x1F)
+                     + [ln(2000, "conditional_layer_activate: layer 3"),
+                        ln(2200, "conditional_layer_deactivate: layer 3")]):
+            s.feed(line)
+        r = s.result("20261002", "test")
+        self.assertEqual(r["layer_table"], 1)
+        self.assertEqual(r["keys"], {"NUMSYM": {"1": {"2": 1}}})
+        self.assertEqual(r["system_layer"], {"activations": 1, "used": 0})
 
     def test_reboot_drops_open_key_state(self):
         lines = (edge(500_000, D) + [ln(500_000, f"on_hold_tap_binding_pressed: {D} new undecided hold_tap")]
@@ -167,6 +188,68 @@ class Backspace(unittest.TestCase):
                  + kp(5000, 21, CODE["C"]) + kp(9000, 32, CODE["BSPC"]))
         b = run(lines)["backspace"]
         self.assertEqual(b, {"total": 3, "runs": {"2": 1, "1": 1}, "letters": 2, "letters_then_bspc": 1})
+
+
+class WinLayerLetters(unittest.TestCase):
+    def test_letters_count_on_win_but_not_on_numsym(self):
+        win_on = [ln(100, "set_layer_state: layer_changed: layer 1 state 1 locked 1")]
+        lines = (win_on + kp(1000, 20, CODE["A"]) + kp(1500, 32, CODE["BSPC"])
+                 + [ln(2000, "set_layer_state: layer_changed: layer 2 state 1 locked 0")]
+                 + kp(3000, 21, CODE["C"]))
+        r = run(lines)
+        self.assertEqual(r["backspace"]["letters"], 1)
+        self.assertEqual(r["backspace"]["letters_then_bspc"], 1)
+        self.assertEqual(r["keys"]["WIN"][str(20)], {"A": 1})
+        self.assertEqual(r["keys"]["NUMSYM"][str(21)], {"C": 1})
+
+    def test_letters_count_on_base(self):
+        r = run(kp(1000, 20, CODE["A"]))
+        self.assertEqual(r["backspace"]["letters"], 1)
+
+
+class LayerTables(unittest.TestCase):
+    def test_new_summary_records_its_table(self):
+        self.assertEqual(run([])["layer_table"], ks.LAYER_TABLE)
+
+    def test_old_summary_without_table_reads_with_names(self):
+        old = {"schema": 1, "day": "20261002", "key_outputs": 3,
+               "keys": {"BASE": {"12": {"D": 2}}, "NAV": {"16": {"LEFT": 1}}, "4": {"16": {"LEFT": 4}}}}
+        data = ks.with_layer_names(old)
+        self.assertEqual(data["keys"]["BASE"], {"12": {"D": 2}})
+        self.assertEqual(data["keys"]["NAV"], {"16": {"LEFT": 1}})
+        self.assertEqual(data["keys"]["MOUSE"], {"16": {"LEFT": 4}})
+        self.assertNotIn("4", data["keys"])
+
+    def test_new_table_summary_is_left_alone(self):
+        new = {"schema": 1, "layer_table": 2, "keys": {"WIN": {"1": {"A": 1}}}}
+        self.assertEqual(ks.with_layer_names(new), new)
+
+    def test_merge_does_not_add_the_table_numbers(self):
+        total = ks.merge([{"schema": 1, "layer_table": 1, "key_outputs": 2},
+                          {"schema": 1, "layer_table": 2, "key_outputs": 3}])
+        self.assertEqual(total, {"key_outputs": 5})
+
+    def test_raw_log_table_follows_the_day(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "x.log")
+            with open(path, "w") as f:
+                f.write("".join([ln(900, "set_layer_state: layer_changed: layer 1 state 1 locked 0")]
+                                + kp(1000, 1, 0x1F)))
+            before = ks.summarize_file(path, "20261217")
+            after = ks.summarize_file(path, ks.LAYER_TABLE_2_FROM_DAY)
+        self.assertEqual(before["layer_table"], 1)
+        self.assertIn("NUMSYM", before["keys"])
+        self.assertEqual(after["layer_table"], 2)
+        self.assertIn("WIN", after["keys"])
+
+    def test_old_and_new_days_merge_in_the_report(self):
+        summaries = [ks.with_layer_names({"schema": 1, "day": "20261001", "key_outputs": 2, "outputs": {"BLE:0": 2},
+                                          "keys": {"NAV": {"16": {"LEFT": 2}}}}),
+                     {"schema": 1, "layer_table": 2, "day": "20261220", "key_outputs": 3, "outputs": {"BLE:0": 3},
+                      "keys": {"NAV": {"16": {"LEFT": 3}}}}]
+        text = ks.report(summaries, 2)
+        self.assertIn("5 keys", text)
+        self.assertIn("NAV 100.0%", text)
 
 
 class CountsOnly(unittest.TestCase):

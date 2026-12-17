@@ -35,7 +35,21 @@ POSITIONS = ("Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P",
              "A", "S", "D", "F", "G", "H", "J", "K", "L", "'",
              "Z", "X", "C", "V", "B", "N", "M", ",", ".", "/",
              "TAB", "ENTER", "BSPC", "SPACE")
-LAYERS = ("BASE", "NUMSYM", "NAV", "SYSTEM")
+# Layer names by index. Table 1 is the keymap before the OS layers (wave 2), table 2
+# is the keymap from wave 2 on. A summary stores layer names plus the table number,
+# so a day recorded with table 1 stays readable. A summary with no layer_table field
+# is table 1. Keep this list in step with the #define lines in config/cradio-original.keymap.
+LAYER_TABLES = {
+    1: ("BASE", "NUMSYM", "NAV", "SYSTEM", "MOUSE"),
+    2: ("BASE", "WIN", "NUMSYM", "NUMSYM_WIN", "NAV", "NAV_WIN", "SYSTEM", "MOUSE", "MSLOW"),
+}
+LAYER_TABLE = 2
+LAYERS = LAYER_TABLES[LAYER_TABLE]
+# Letters count as plain typing on these layers. WIN is the base layer on a Windows host.
+LETTER_LAYER_NAMES = ("BASE", "WIN")
+# A raw log from before this day was written by firmware with layer table 1. Set this
+# to the day the wave 2 firmware is flashed. Logging firmware is not flashed yet.
+LAYER_TABLE_2_FROM_DAY = "20261218"
 # Which computer each output reaches. Profile 0 and the cable go to the Mac.
 COMPUTERS = {"BLE:0": "Mac", "USB": "Mac", "BLE:2": "other computer"}
 # The modifier each computer uses for copy and paste.
@@ -114,7 +128,9 @@ Output = collections.namedtuple("Output", "t pos layer page code mods from_hold_
 class Summarizer:
     """Turns one day of log lines into counts. Feed lines in order, then call result()."""
 
-    def __init__(self):
+    def __init__(self, layer_table: int = LAYER_TABLE):
+        self.layer_table = layer_table
+        self.layer_names = LAYER_TABLES[layer_table]
         self.offset = 0.0
         self.last_raw = -1.0
         self.endpoint = "unknown"
@@ -186,11 +202,24 @@ class Summarizer:
             (self.layers.add if m.group(2) == "1" else self.layers.discard)(int(m.group(1)))
             self.layers.add(0)
 
-    def _on_conditional_layer_activate(self, _msg, _t):
+    def _is_system(self, msg) -> bool:
+        # The OS layers add two more conditional layers. Only SYSTEM counts here.
+        # A line with no layer number counts, as it did before.
+        m = re.search(r"layer (\d+)", msg)
+        if not m:
+            return True
+        index = int(m.group(1))
+        return index < len(self.layer_names) and self.layer_names[index] == "SYSTEM"
+
+    def _on_conditional_layer_activate(self, msg, _t):
+        if not self._is_system(msg):
+            return
         self.system_on, self.system_used = True, False
         self.system["activations"] += 1
 
-    def _on_conditional_layer_deactivate(self, _msg, _t):
+    def _on_conditional_layer_deactivate(self, msg, _t):
+        if not self._is_system(msg):
+            return
         if self.system_on:
             self.system["used"] += self.system_used
         self.system_on = False
@@ -286,7 +315,7 @@ class Summarizer:
         run = 0
         for o in self.outputs:
             name = key_name(o.page, o.code)
-            layer = LAYERS[o.layer] if o.layer < len(LAYERS) else str(o.layer)
+            layer = self.layer_names[o.layer] if o.layer < len(self.layer_names) else str(o.layer)
             keys[layer][str(o.pos)][name] += 1
             if o.mods:
                 shortcuts[o.endpoint][f"{mods_text(o.mods)}+{name}"] += 1
@@ -299,7 +328,7 @@ class Summarizer:
             if run:
                 runs[str(min(run, 6))] += 1
                 run = 0
-            if o.page == 0x07 and o.code in LETTER_CODES and o.layer == 0 and not o.from_hold_tap and not o.mods:
+            if o.page == 0x07 and o.code in LETTER_CODES and layer in LETTER_LAYER_NAMES and not o.from_hold_tap and not o.mods:
                 letters += 1
                 letters_then_bspc += bspc_follows(o.t)
         if run:
@@ -326,6 +355,7 @@ class Summarizer:
 
         return {
             "schema": SCHEMA,
+            "layer_table": self.layer_table,
             "day": day,
             "source": source,
             "key_outputs": len(self.outputs),
@@ -350,7 +380,7 @@ def read_lines(path: str):
 
 
 def summarize_file(path: str, day: str) -> dict:
-    s = Summarizer()
+    s = Summarizer(1 if day < LAYER_TABLE_2_FROM_DAY else LAYER_TABLE)
     for line in read_lines(path):
         s.feed(line)
     return s.result(day, os.path.basename(path))
@@ -411,8 +441,31 @@ def load_summaries(stats_dir: str) -> tuple:
         if data.get("schema") != SCHEMA:
             notes.append(f"skipped {os.path.basename(path)}: schema {data.get('schema')}")
             continue
-        summaries.append(data)
+        summaries.append(with_layer_names(data))
     return summaries, notes
+
+
+def with_layer_names(data: dict) -> dict:
+    """Name the layers a table 1 summary stored by number, so every day reads the same.
+
+    Summaries store layer names. Only a layer past the end of the table was stored as a
+    number. Table 1 knew MOUSE as 4, so rename it and keep any other number as it is.
+    """
+    table = data.get("layer_table", 1)
+    names = LAYER_TABLES.get(table)
+    keys = data.get("keys")
+    if names is None or not isinstance(keys, dict):
+        return data
+    renamed = {}
+    for layer, by_pos in keys.items():
+        if layer.isdigit() and int(layer) < len(names):
+            layer = names[int(layer)]
+        into = renamed.setdefault(layer, {})
+        for pos, counts in by_pos.items():
+            slot = into.setdefault(pos, {})
+            for name, n in counts.items():
+                slot[name] = slot.get(name, 0) + n
+    return {**data, "keys": renamed}
 
 
 def merge(summaries: list) -> dict:
@@ -420,7 +473,7 @@ def merge(summaries: list) -> dict:
         for k, v in src.items():
             if isinstance(v, dict):
                 add(into.setdefault(k, {}), v)
-            elif isinstance(v, int) and k != "schema":
+            elif isinstance(v, int) and k not in ("schema", "layer_table"):
                 into[k] = into.get(k, 0) + v
     total = {}
     for s in summaries:

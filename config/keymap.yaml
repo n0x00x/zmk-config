@@ -17,6 +17,41 @@ layers:
     - ENTER
     - BSPC
     - {t: SPACE, h: right}
+  win:
+  - - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+  - - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: D, h: WIN}
+    - {t: F, h: CTRL}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: J, h: CTRL}
+    - {t: K, h: WIN}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+  - - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+  - - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
   right:
   - ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0']
   - - '`'
@@ -29,6 +64,21 @@ layers:
     - {t: ▽, type: trans}
     - {t: ▽, type: trans}
     - {t: ▽, type: trans}
+  - - LOCK
+    - SHOT
+    - EMOJI
+    - F11
+    - F12
+    - BRI-
+    - BRI+
+    - MUTE
+    - {t: WAKE, h: F20}
+    - {t: ▽, type: trans}
+  - - RSHFT
+    - ESC
+    - {t: ▽, type: trans}
+    - {type: held}
+  numsym_win:
   - - {t: ▽, type: trans}
     - {t: ▽, type: trans}
     - {t: ▽, type: trans}
@@ -39,22 +89,77 @@ layers:
     - {t: ▽, type: trans}
     - {t: ▽, type: trans}
     - {t: ▽, type: trans}
-  - - RSHFT
-    - ESC
+  - - {t: ▽, type: trans}
     - {t: ▽, type: trans}
-    - {type: held}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+  - - LOCK
+    - SHOT
+    - EMOJI
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+  - - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
   left:
   - [F1, F2, F3, F4, F5, F6, F7, F8, F9, F10]
-  - [F11, F12, MUTE, VOL DN, VOL UP, PP, LEFT, UP, RIGHT, {t: WAKE, h: F20}]
-  - ['', GLOBE, '', '', PREV, NEXT, MOUSE TOG, DOWN, DEL, NUM WORD]
+  - [SHIFT, ALT, CTRL, CMD, VOL UP, LSTART, LEFT, UP, RIGHT, LEND]
+  - [PREV, GLOBE, NEXT, PLAY, VOL DN, PG UP, MOUSE TOG, DOWN, PG DN, NUM WORD]
   - - {type: held}
+    - {t: ▽, type: trans}
+    - DEL
+    - {t: ▽, type: trans}
+  nav_win:
+  - - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+  - - {t: ▽, type: trans}
+    - CTRL
+    - WIN
+    - CTRL
+    - {t: ▽, type: trans}
+    - HOME
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - END
+  - - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+  - - {t: ▽, type: trans}
     - {t: ▽, type: trans}
     - {t: ▽, type: trans}
     - {t: ▽, type: trans}
   tri:
-  - - {t: MAC, h: 'USB/0'}
+  - - {t: MAC, h: USB/0}
     - {t: BT, h: '1'}
-    - {t: WIN, h: 'BT 2'}
+    - {t: WIN, h: BT 2}
     - {t: BT, h: '3'}
     - {t: BT, h: '4'}
     - '&bootloader'
@@ -63,8 +168,8 @@ layers:
     - {t: ▽, type: trans}
     - '&sys_reset'
   - - {t: ▽, type: trans}
-    - {t: ▽, type: trans}
-    - {t: ▽, type: trans}
+    - MAC LYR
+    - WIN LYR
     - {t: ▽, type: trans}
     - {t: ▽, type: trans}
     - {t: ▽, type: trans}
@@ -88,7 +193,7 @@ layers:
     - {type: held}
   mouse:
   - ['', '', '', '', '', '', SCRL UP, '', SCRL DN, '']
-  - ['', MID CLK, RIGHT CLK, LEFT CLK, '', '', LEFT, UP, RIGHT, '']
+  - [SLOW, MID CLK, RIGHT CLK, LEFT CLK, '', '', LEFT, UP, RIGHT, '']
   - - ''
     - ''
     - ''
@@ -99,6 +204,41 @@ layers:
     - DOWN
     - ''
     - EXIT
+  - - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+  mslow:
+  - - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+  - - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+  - - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
   - - {t: ▽, type: trans}
     - {t: ▽, type: trans}
     - {t: ▽, type: trans}
