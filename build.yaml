@@ -14,3 +14,10 @@ include:
   - board: nice_nano//zmk
     shield: cradio_right
     artifact-name: cradio_right
+
+  # Same left half with USB logging, for the typing counts in tools/keystats.py.
+  # Flash this one instead of cradio_left when a before or after measure is due.
+  - board: nice_nano//zmk
+    shield: cradio_left
+    snippet: zmk-usb-logging
+    artifact-name: cradio_left_logging
