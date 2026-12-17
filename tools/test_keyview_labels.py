@@ -105,17 +105,23 @@ class RealKeymap(unittest.TestCase):
         self.assertEqual(self.key("NAV", 21)["tap"], "GLOBE")
         # NUMSYM position 17 is &trans over BASE K.
         self.assertEqual(self.key("NUMSYM", 17), self.key("BASE", 17))
-        # MOUSE position 26 is &trans. SYSTEM position 26 is &trans too, and the
-        # NAV_WIN and NAV layers come next. NAV position 26 is the MOUSE toggle.
-        self.assertEqual(self.key("MOUSE", 26), self.key("NAV", 26))
+        # MOUSE position 26 is &trans. MOUSE stays on after Tab is released, so only
+        # BASE is active under it. The NAV MOUSE toggle at 26 is not.
+        self.assertEqual(self.key("MOUSE", 26), self.key("BASE", 26))
 
     def test_trans_skips_overlay_layers(self):
         # NUMSYM position 17 is &trans. WIN position 17 is &hm_rk RGUI K. The Mac view
         # must show BASE K with CTRL, never the WIN overlay with WIN.
         self.assertEqual(self.key("NUMSYM", 17), {"tap": "K", "hold": "CTRL"})
-        # NAV thumb 31 is &trans. NUMSYM_WIN is &trans there too. The chain gives
-        # the NUMSYM label, not an overlay label.
-        self.assertEqual(self.key("NAV", 31), self.key("NUMSYM", 31))
+        # NAV thumbs 30 and 31 are &trans. Holding Tab activates NAV over BASE only,
+        # so they show BASE Tab and Enter, never the NUMSYM Shift and Esc.
+        self.assertEqual(self.key("NAV", 30), {"tap": "TAB", "hold": "NAV"})
+        self.assertEqual(self.key("NAV", 31), {"tap": "ENTER", "hold": ""})
+        self.assertEqual(self.key("NAV_WIN", 31), self.key("NAV", 31))
+        self.assertEqual(self.key("MOUSE", 31), self.key("BASE", 31))
+        # SYSTEM is active only with NAV and NUMSYM held, so its &trans thumbs
+        # reach NUMSYM Shift through NAV.
+        self.assertEqual(self.key("SYSTEM", 30), self.key("NUMSYM", 30))
         # An overlay own &trans also resolves to the Mac layer under it.
         self.assertEqual(self.key("WIN", 10), self.key("BASE", 10))
         self.assertEqual(self.key("NAV_WIN", 17), self.key("NAV", 17))
