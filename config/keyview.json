@@ -174,8 +174,8 @@
     {"tap": "↓", "hold": ""},
     {"tap": "PGDN", "hold": ""},
     {"tap": "NUM", "hold": ""},
-    {"tap": "SHIFT", "hold": ""},
-    {"tap": "ESC", "hold": ""},
+    {"tap": "TAB", "hold": "NAV"},
+    {"tap": "ENTER", "hold": ""},
     {"tap": "DEL", "hold": ""},
     {"tap": "SPACE", "hold": "NUMSYM"}
   ]},
@@ -210,8 +210,8 @@
     {"tap": "↓", "hold": ""},
     {"tap": "PGDN", "hold": ""},
     {"tap": "NUM", "hold": ""},
-    {"tap": "SHIFT", "hold": ""},
-    {"tap": "ESC", "hold": ""},
+    {"tap": "TAB", "hold": "NAV"},
+    {"tap": "ENTER", "hold": ""},
     {"tap": "DEL", "hold": ""},
     {"tap": "SPACE", "hold": "NUMSYM"}
   ]},
@@ -278,13 +278,13 @@
     {"tap": "", "hold": ""},
     {"tap": "", "hold": ""},
     {"tap": "", "hold": ""},
-    {"tap": "MOUSE", "hold": ""},
+    {"tap": "M", "hold": ""},
     {"tap": "↓", "hold": ""},
     {"tap": "", "hold": ""},
     {"tap": "MOUSE", "hold": ""},
-    {"tap": "SHIFT", "hold": ""},
-    {"tap": "ESC", "hold": ""},
-    {"tap": "DEL", "hold": ""},
+    {"tap": "TAB", "hold": "NAV"},
+    {"tap": "ENTER", "hold": ""},
+    {"tap": "BSPC", "hold": ""},
     {"tap": "SPACE", "hold": "NUMSYM"}
   ]},
   {"name": "MSLOW", "keys": [
@@ -314,13 +314,13 @@
     {"tap": "", "hold": ""},
     {"tap": "", "hold": ""},
     {"tap": "", "hold": ""},
-    {"tap": "MOUSE", "hold": ""},
+    {"tap": "M", "hold": ""},
     {"tap": "↓", "hold": ""},
     {"tap": "", "hold": ""},
     {"tap": "MOUSE", "hold": ""},
-    {"tap": "SHIFT", "hold": ""},
-    {"tap": "ESC", "hold": ""},
-    {"tap": "DEL", "hold": ""},
+    {"tap": "TAB", "hold": "NAV"},
+    {"tap": "ENTER", "hold": ""},
+    {"tap": "BSPC", "hold": ""},
     {"tap": "SPACE", "hold": "NUMSYM"}
   ]}
 ]}
