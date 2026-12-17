@@ -5,6 +5,7 @@ Run: python3 tools/test_keyview_labels.py
 import importlib.util
 import json
 import os
+import re
 import tempfile
 import unittest
 
@@ -42,6 +43,43 @@ class RealKeymap(unittest.TestCase):
         self.assertEqual(self.key("BASE", 16), {"tap": "J", "hold": "CMD"})
         self.assertEqual(self.key("BASE", 19), {"tap": "'", "hold": "SHIFT"})
 
+    def test_positional_hold_taps_are_labelled(self):
+        for name in kl.HOLD_TAPS:
+            self.assertEqual(kl.label((name, ["LCTRL", "F"]), LAYER_NAMES), ("F", "CTRL"), name)
+
+    def test_keymap_positional_hold_tap_properties(self):
+        with open(KEYMAP, encoding="utf-8") as f:
+            text = kl.strip_comments(f.read())
+        defs = {m.group(1): m.group(2).split() for m in re.finditer(r"^#define\s+(KEYS_L|KEYS_R|THUMBS|F_SAME_HAND)\s+([\d ]+)$", text, re.M)}
+        self.assertEqual(defs["KEYS_L"] + defs["KEYS_R"], [str(i) for i in range(5)] + [str(i) for i in range(10, 15)] + [str(i) for i in range(20, 25)] + [str(i) for i in range(5, 10)] + [str(i) for i in range(15, 20)] + [str(i) for i in range(25, 30)])
+        self.assertEqual(defs["THUMBS"], ["30", "31", "32", "33"])
+        # W S D Z X C V, the one-hand shortcut keys next to F
+        self.assertEqual(defs["F_SAME_HAND"], ["1", "11", "12", "20", "21", "22", "23"])
+        expected = {
+            "hm_ld": defs["KEYS_R"] + defs["THUMBS"] + ["13"],
+            "hm_lf": defs["KEYS_R"] + defs["THUMBS"] + defs["F_SAME_HAND"],
+            "hm_rj": defs["KEYS_L"] + defs["THUMBS"] + ["17"],
+            "hm_rk": defs["KEYS_L"] + defs["THUMBS"] + ["16"],
+            "hm_rl": defs["KEYS_L"] + defs["THUMBS"] + ["16", "17"],
+        }
+        own = {"hm_ld": ("11", "12"), "hm_lf": ("13",), "hm_rj": ("16",), "hm_rk": ("17",), "hm_rl": ("18",)}
+        for name, tokens in expected.items():
+            node = re.search(r"\b%s:\s*\w+\s*\{(.*?)\};" % name, text, re.S)
+            self.assertIsNotNone(node, name)
+            body = node.group(1)
+            self.assertIn('flavor = "balanced"', body)
+            self.assertIn("tapping-term-ms = <280>", body)
+            self.assertIn("quick-tap-ms = <175>", body)
+            self.assertIn("require-prior-idle-ms = <150>", body)
+            self.assertIn("hold-trigger-on-release;", body)
+            pos = re.search(r"hold-trigger-key-positions = <([^>]*)>", body).group(1)
+            for macro, vals in defs.items():
+                pos = re.sub(r"\b%s\b" % macro, " ".join(vals), pos)
+            self.assertEqual(pos.split(), tokens, name)
+            self.assertEqual(len(set(pos.split())), len(pos.split()), name)
+            for p in own[name]:
+                self.assertNotIn(p, pos.split(), "%s lists its own position %s" % (name, p))
+
     def test_thumb_layer_taps(self):
         self.assertEqual(self.key("BASE", 30), {"tap": "TAB", "hold": "NAV"})
         self.assertEqual(self.key("BASE", 33), {"tap": "SPACE", "hold": "NUMSYM"})
@@ -72,7 +110,7 @@ class RealKeymap(unittest.TestCase):
         self.assertEqual(self.key("MOUSE", 26), self.key("NAV", 26))
 
     def test_trans_skips_overlay_layers(self):
-        # NUMSYM position 17 is &trans. WIN position 17 is &ht RGUI K. The Mac view
+        # NUMSYM position 17 is &trans. WIN position 17 is &hm_rk RGUI K. The Mac view
         # must show BASE K with CTRL, never the WIN overlay with WIN.
         self.assertEqual(self.key("NUMSYM", 17), {"tap": "K", "hold": "CTRL"})
         # NAV thumb 31 is &trans. NUMSYM_WIN is &trans there too. The chain gives
