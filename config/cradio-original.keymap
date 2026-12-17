@@ -24,12 +24,10 @@
     acceleration-exponent = <1>;
 };
 
-// Tab (NAV) and Space (NUMSYM) thumbs. A hold with no other key now still
-// types Tab or Space when released (Nick 2026-12-17). Before this, a slow Tab
-// sent nothing. Keystats counted 53 such Tab holds and 21 Space holds in 5 days.
-&lt {
-    retro-tap;
-};
+// Tab (NAV) and Space (NUMSYM) thumbs use the stock layer-tap with no retro-tap.
+// A hold longer than the 200 ms tapping term with no other key types nothing.
+// Retro-tap was tried on 2026-12-17 and removed the same day. Nick: a long hold
+// must not type Tab. ZMK retro-tap has no time limit at this pin.
 
 // ---------- Layer indexes ----------
 // WIN, NUMSYM_WIN, NAV_WIN and MSLOW are overlays. They sit above their base
