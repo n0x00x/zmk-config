@@ -50,19 +50,17 @@ class RealKeymap(unittest.TestCase):
     def test_keymap_positional_hold_tap_properties(self):
         with open(KEYMAP, encoding="utf-8") as f:
             text = kl.strip_comments(f.read())
-        defs = {m.group(1): m.group(2).split() for m in re.finditer(r"^#define\s+(KEYS_L|KEYS_R|THUMBS|F_SAME_HAND)\s+([\d ]+)$", text, re.M)}
+        defs = {m.group(1): m.group(2).split() for m in re.finditer(r"^#define\s+(KEYS_L|KEYS_R|THUMBS)\s+([\d ]+)$", text, re.M)}
         self.assertEqual(defs["KEYS_L"] + defs["KEYS_R"], [str(i) for i in range(5)] + [str(i) for i in range(10, 15)] + [str(i) for i in range(20, 25)] + [str(i) for i in range(5, 10)] + [str(i) for i in range(15, 20)] + [str(i) for i in range(25, 30)])
         self.assertEqual(defs["THUMBS"], ["30", "31", "32", "33"])
-        # W S D Z X C V, the one-hand shortcut keys next to F
-        self.assertEqual(defs["F_SAME_HAND"], ["1", "11", "12", "20", "21", "22", "23"])
         expected = {
-            "hm_ld": defs["KEYS_R"] + defs["THUMBS"] + ["13"],
-            "hm_lf": defs["KEYS_R"] + defs["THUMBS"] + defs["F_SAME_HAND"],
+            # Left S, D and F: every key triggers, so same-hand Cmd+A and Ctrl+A work.
+            "hm_l": defs["KEYS_L"] + defs["KEYS_R"] + defs["THUMBS"],
             "hm_rj": defs["KEYS_L"] + defs["THUMBS"] + ["17"],
             "hm_rk": defs["KEYS_L"] + defs["THUMBS"] + ["16"],
             "hm_rl": defs["KEYS_L"] + defs["THUMBS"] + ["16", "17"],
         }
-        own = {"hm_ld": ("11", "12"), "hm_lf": ("13",), "hm_rj": ("16",), "hm_rk": ("17",), "hm_rl": ("18",)}
+        own = {"hm_l": (), "hm_rj": ("16",), "hm_rk": ("17",), "hm_rl": ("18",)}
         for name, tokens in expected.items():
             node = re.search(r"\b%s:\s*\w+\s*\{(.*?)\};" % name, text, re.S)
             self.assertIsNotNone(node, name)
