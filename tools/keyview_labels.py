@@ -33,11 +33,16 @@ class KeymapError(Exception):
 
 # Number of parameters each behavior takes. bt is special, see param_count.
 PARAMS = {
-    "kp": 1, "ht": 2, "lt": 2, "tog": 1, "num_word": 1, "out": 1, "msc": 1,
+    "kp": 1, "lt": 2, "tog": 1, "num_word": 1, "out": 1, "msc": 1,
     "mkp": 1, "mmv": 1, "ext_power": 1, "mo": 1,
     "trans": 0, "none": 0, "bootloader": 0, "sys_reset": 0, "bt_mac": 0, "bt_win": 0,
     "caps_word": 0, "emoji": 0,
 }
+
+# Hold-taps that take a modifier and a key, like &ht LSHFT A. The positional
+# home-row mods differ only in when they hold, so they share one label rule.
+HOLD_TAPS = ("ht", "hm_ld", "hm_lf", "hm_rj", "hm_rk", "hm_rl")
+PARAMS.update({name: 2 for name in HOLD_TAPS})
 
 # &df takes a command and a layer, like &df DF_SEL 1. param_count reads it as 2.
 DF_LABELS = {"0": "MAC LYR", "1": "WIN LYR"}
@@ -89,8 +94,8 @@ NO_PARAM_LABELS = {
 }
 
 MACROS = {
-    "HRML": ["&ht LSHFT {0}", "&ht LALT {1}", "&ht LCTRL {2}", "&ht LGUI {3}"],
-    "HRMR": ["&ht RGUI {0}", "&ht RCTRL {1}", "&ht RALT {2}", "&ht RSHFT {3}"],
+    "HRML": ["&ht LSHFT {0}", "&hm_ld LALT {1}", "&hm_ld LCTRL {2}", "&hm_lf LGUI {3}"],
+    "HRMR": ["&hm_rj RGUI {0}", "&hm_rk RCTRL {1}", "&hm_rl RALT {2}", "&ht RSHFT {3}"],
 }
 
 
@@ -194,7 +199,7 @@ def _label(binding, layer_names):
         return ("", "")
     if name == "kp":
         return (key_label(p[0]), "")
-    if name == "ht":
+    if name in HOLD_TAPS:
         if p[0] not in MOD_LABELS:
             raise KeymapError("no label for modifier %s" % p[0])
         return (key_label(p[1]), MOD_LABELS[p[0]])
