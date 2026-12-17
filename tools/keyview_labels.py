@@ -4,6 +4,8 @@
 Reads config/cradio-original.keymap and writes one entry per layer and per
 key position (34 keys). Labels are short. A hold-tap gives a tap label and a
 hold label. &trans shows the label of the layer below by index, &none is empty.
+The Windows overlay layers and the slow-pointer layer (OVERLAY_LAYERS) are skipped
+when &trans looks below, so every layer shows the macOS view of the keys under it.
 The keymap stays the only home of the bindings. This file only translates them.
 
   keyview_labels.py            write config/keyview.json
@@ -32,9 +34,20 @@ class KeymapError(Exception):
 # Number of parameters each behavior takes. bt is special, see param_count.
 PARAMS = {
     "kp": 1, "ht": 2, "lt": 2, "tog": 1, "num_word": 1, "out": 1, "msc": 1,
-    "mkp": 1, "mmv": 1, "ext_power": 1,
+    "mkp": 1, "mmv": 1, "ext_power": 1, "mo": 1,
     "trans": 0, "none": 0, "bootloader": 0, "sys_reset": 0, "bt_mac": 0, "bt_win": 0,
+    "caps_word": 0, "emoji": 0,
 }
+
+# &df takes a command and a layer, like &df DF_SEL 1. param_count reads it as 2.
+DF_LABELS = {"0": "MAC LYR", "1": "WIN LYR"}
+
+# Layers that only change a few keys on top of the layer below them. &trans skips
+# them when it looks for the label underneath.
+OVERLAY_LAYERS = ("WIN", "NUMSYM_WIN", "NAV_WIN", "MSLOW")
+
+# &mo layer labels. Any other layer shows its own name.
+MO_LABELS = {"MSLOW": "SLOW"}
 
 MOD_LABELS = {
     "LSHFT": "SHIFT", "RSHFT": "SHIFT", "LALT": "ALT", "RALT": "ALT",
@@ -50,6 +63,16 @@ KEY_LABELS = {
     "K_MUTE": "MUTE", "C_VOL_DN": "VOL-", "C_VOL_UP": "VOL+",
     "C_PP": "PLAY", "C_PREV": "PREV", "C_NEXT": "NEXT",
     "F20": "WAKE", "GLOBE": "GLOBE",
+    "HOME": "HOME", "END": "END", "PG_UP": "PGUP", "PG_DN": "PGDN",
+    "C_BRI_DN": "BRI-", "C_BRI_UP": "BRI+",
+}
+
+# Modifier functions such as LC(LG(Q)). Named shortcuts get a short word. Any other
+# shortcut shows its modifier symbols and key, for example LC(A) is ⌃A.
+FUNC_MODS = {"LC": "⌃", "RC": "⌃", "LS": "⇧", "RS": "⇧", "LA": "⌥", "RA": "⌥", "LG": "⌘", "RG": "⌘"}
+SHORTCUT_LABELS = {
+    "LC(LG(Q))": "LOCK", "LS(LG(N4))": "SHOT", "LG(LARW)": "LSTART", "LG(RARW)": "LEND",
+    "LG(L)": "LOCK", "LG(LS(S))": "SHOT", "LG(DOT)": "EMOJI",
 }
 
 OTHER_LABELS = {
@@ -62,6 +85,7 @@ OTHER_LABELS = {
 
 NO_PARAM_LABELS = {
     "bootloader": "BOOT", "sys_reset": "RESET", "bt_mac": "MAC", "bt_win": "WIN",
+    "caps_word": "CAPS", "emoji": "EMOJI",
 }
 
 MACROS = {
@@ -106,6 +130,8 @@ def expand_macros(text):
 def param_count(name, tokens, i):
     if name == "bt":
         return 2 if i + 1 < len(tokens) and tokens[i + 1] == "BT_SEL" else 1
+    if name == "df":
+        return 2 if i + 1 < len(tokens) and tokens[i + 1] == "DF_SEL" else 1
     if name not in PARAMS:
         raise KeymapError("unknown behavior &%s" % name)
     return PARAMS[name]
@@ -129,6 +155,12 @@ def parse_bindings(text):
 
 
 def key_label(code):
+    if code in SHORTCUT_LABELS:
+        return SHORTCUT_LABELS[code]
+    fm = re.fullmatch(r"(L[CSAG]|R[CSAG])\((.+)\)", code)
+    if fm:
+        # Nested functions chain their symbols, so LC(LG(A)) is ⌃⌘A.
+        return FUNC_MODS[fm.group(1)] + key_label(fm.group(2))
     if code in KEY_LABELS:
         return KEY_LABELS[code]
     if code in MOD_LABELS:
@@ -137,13 +169,24 @@ def key_label(code):
         return code
     if re.fullmatch(r"N[0-9]", code):
         return code[1:]
-    if re.fullmatch(r"F([1-9]|1[0-2])", code):
+    if re.fullmatch(r"F([1-9]|1[0-9]|2[0-4])", code):
         return code
     raise KeymapError("no label for key %s" % code)
 
 
-def label(binding, layer_names):
-    """Return (tap, hold), or None for &trans."""
+def is_win_layer(layer):
+    return layer == "WIN" or layer.endswith("_WIN")
+
+
+def label(binding, layer_names, layer=""):
+    """Return (tap, hold), or None for &trans. The GUI key is WIN on a Windows layer."""
+    lab = _label(binding, layer_names)
+    if lab is not None and is_win_layer(layer):
+        lab = tuple("WIN" if t == "CMD" else t for t in lab)
+    return lab
+
+
+def _label(binding, layer_names):
     name, p = binding
     if name == "trans":
         return None
@@ -165,6 +208,14 @@ def label(binding, layer_names):
         return (p[0], "")
     if name == "num_word":
         return ("NUM", "")
+    if name == "mo":
+        if p[0] not in layer_names:
+            raise KeymapError("unknown layer %s" % p[0])
+        return (MO_LABELS.get(p[0], p[0]), "")
+    if name == "df":
+        if p[0] != "DF_SEL" or len(p) != 2 or p[1] not in DF_LABELS:
+            _bad(name, p)
+        return (DF_LABELS[p[1]], "")
     if name in NO_PARAM_LABELS:
         return (NO_PARAM_LABELS[name], "")
     if name == "bt":
@@ -199,14 +250,16 @@ def build(keymap_path):
     for li, bindings in enumerate(parsed):
         keys = []
         for pos, b in enumerate(bindings):
-            lab = label(b, names)
+            lab = label(b, names, names[li])
             below = li
             while lab is None:
                 below -= 1
                 if below < 0:
                     lab = ("", "")
+                elif names[below] in OVERLAY_LAYERS:
+                    continue
                 else:
-                    lab = label(parsed[below][pos], names)
+                    lab = label(parsed[below][pos], names, names[below])
             keys.append({"tap": lab[0], "hold": lab[1]})
         resolved.append({"name": names[li], "keys": keys})
     return {"layers": resolved}

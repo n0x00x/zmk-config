@@ -19,5 +19,12 @@ manifest:
       revision: 62c201934711369d50a28df12e1d055d05cb6460 # main @ 2026-05-21
       path: modules/zmk-auto-layer
 
+    # Saves one default layer per endpoint (USB, each Bluetooth profile). Used for the
+    # WIN layer. Its source builds on the central half only.
+    - name: zmk-feature-default-layer
+      url: https://github.com/cormoran/zmk-feature-default-layer.git
+      revision: 92728246f80d327709839b2dbf5cf11880ff87e1 # main @ 2026-05-30 (merge of PR 2)
+      path: modules/zmk-feature-default-layer
+
   self:
     path: config
