@@ -2,6 +2,9 @@ manifest:
   remotes:
     - name: zmkfirmware
       url-base: https://github.com/zmkfirmware
+    # Fork of ZMK with two split battery fixes on top of the pin below.
+    - name: n0x00x
+      url-base: https://github.com/n0x00x
     # Additional modules containing boards/shields/custom code can be listed here as well
     # See https://docs.zephyrproject.org/3.2.0/develop/west/manifest.html#projects
   projects:
@@ -9,9 +12,15 @@ manifest:
     # different ZMK and Zephyr on every push, so firmware behavior changes with
     # no config change and an intermittent BLE fault cannot be bisected.
     # To move forward, bump the sha deliberately and record the result.
+    # Branch fix/split-battery of n0x00x/zmk. It is zmkfirmware/zmk main at
+    # faaf39d9 (2026-07-28) plus two commits. One stops the out-of-bounds battery
+    # write on a host disconnect (ZMK issue 3522). The other gives the battery
+    # subscribe its own CCC discovery params so the key subscribe cannot fail
+    # with -EBUSY, and reconnects when the key subscribe is missing (issue 3156).
+    # Go back to remote zmkfirmware when an upstream pin has both fixes.
     - name: zmk
-      remote: zmkfirmware
-      revision: faaf39d9f59cd2a27eca3739cdd9eb197654299b # main @ 2026-07-28
+      remote: n0x00x
+      revision: 0262aa84325409219f5e3799881128cfa5535660 # fix/split-battery
       import: app/west.yml
 
     - name: zmk-auto-layer
