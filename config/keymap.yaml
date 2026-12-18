@@ -62,8 +62,8 @@ layers:
     - '['
     - ']'
     - {t: ▽, type: trans}
-    - {t: ▽, type: trans}
-    - {t: ▽, type: trans}
+    - MUTE
+    - {t: WAKE, h: F20}
   - - LOCK
     - SHOT
     - EMOJI
@@ -71,8 +71,8 @@ layers:
     - F12
     - BRI-
     - BRI+
-    - MUTE
-    - {t: WAKE, h: F20}
+    - {t: ▽, type: trans}
+    - {t: ▽, type: trans}
     - {t: ▽, type: trans}
   - - RSHFT
     - ESC

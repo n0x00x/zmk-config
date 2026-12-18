@@ -101,6 +101,12 @@ class RealKeymap(unittest.TestCase):
     def test_none_is_empty_and_trans_shows_layer_below(self):
         self.assertEqual(self.key("MOUSE", 0), {"tap": "", "hold": ""})
         self.assertEqual(self.key("NAV", 21)["tap"], "GLOBE")
+        # NUMSYM comma and dot are &trans, so a fast "2." roll off the Space hold
+        # still types the dot. F20 there once ate the dot (log 2026-12-17 19:18).
+        self.assertEqual(self.key("NUMSYM", 27), self.key("BASE", 27))
+        self.assertEqual(self.key("NUMSYM", 28), self.key("BASE", 28))
+        self.assertEqual(self.key("NUMSYM", 18)["tap"], "MUTE")
+        self.assertEqual(self.key("NUMSYM", 19)["tap"], "WAKE")
         # NUMSYM position 17 is &trans over BASE K.
         self.assertEqual(self.key("NUMSYM", 17), self.key("BASE", 17))
         # MOUSE position 26 is &trans. MOUSE stays on after Tab is released, so only
@@ -138,7 +144,7 @@ class RealKeymap(unittest.TestCase):
 
     def test_numsym_bottom_row(self):
         row = [self.key("NUMSYM", p)["tap"] for p in range(20, 29)]
-        self.assertEqual(row, ["LOCK", "SHOT", "EMOJI", "F11", "F12", "BRI-", "BRI+", "MUTE", "WAKE"])
+        self.assertEqual(row, ["LOCK", "SHOT", "EMOJI", "F11", "F12", "BRI-", "BRI+", ",", "."])
 
     def test_mouse_layers(self):
         self.assertEqual(self.key("MOUSE", 16)["tap"], "←")
