@@ -12,7 +12,7 @@ manifest:
     # different ZMK and Zephyr on every push, so firmware behavior changes with
     # no config change and an intermittent BLE fault cannot be bisected.
     # To move forward, bump the sha deliberately and record the result.
-    # Branch fix/split-battery of n0x00x/zmk. It is zmkfirmware/zmk main at
+    # Branch fix/split-battery of n0x00x/zmk-fork. It is zmkfirmware/zmk main at
     # faaf39d9 (2026-07-28) plus two commits. One stops the out-of-bounds battery
     # write on a host disconnect (ZMK issue 3522). The other gives the battery
     # subscribe its own CCC discovery params so the key subscribe cannot fail
@@ -20,6 +20,7 @@ manifest:
     # Go back to remote zmkfirmware when an upstream pin has both fixes.
     - name: zmk
       remote: n0x00x
+      repo-path: zmk-fork
       revision: 0262aa84325409219f5e3799881128cfa5535660 # fix/split-battery
       import: app/west.yml
 
