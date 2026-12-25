@@ -105,8 +105,10 @@ class RealKeymap(unittest.TestCase):
         # still types the dot. F20 there once ate the dot (log 2026-12-17 19:18).
         self.assertEqual(self.key("NUMSYM", 27), self.key("BASE", 27))
         self.assertEqual(self.key("NUMSYM", 28), self.key("BASE", 28))
-        self.assertEqual(self.key("NUMSYM", 18)["tap"], "MUTE")
-        self.assertEqual(self.key("NUMSYM", 19)["tap"], "WAKE")
+        # NUMSYM L and quote are &trans, so their Alt and Shift holds work with
+        # the Space hold. WAKE there turned "5%" into 5 (log 2026-12-18 to 12-20).
+        self.assertEqual(self.key("NUMSYM", 18), self.key("BASE", 18))
+        self.assertEqual(self.key("NUMSYM", 19), self.key("BASE", 19))
         # NUMSYM position 17 is &trans over BASE K.
         self.assertEqual(self.key("NUMSYM", 17), self.key("BASE", 17))
         # MOUSE position 26 is &trans. MOUSE stays on after Tab is released, so only
