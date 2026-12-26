@@ -13,18 +13,19 @@ manifest:
     # no config change and an intermittent BLE fault cannot be bisected.
     # To move forward, bump the sha deliberately and record the result.
     # Branch feat/bas-power-state of n0x00x/zmk-fork. It is zmkfirmware/zmk main
-    # at faaf39d9 (2026-07-28) plus three commits.
+    # at faaf39d9 (2026-07-28) plus four commits.
     # 1. Stop the out-of-bounds battery write on a host disconnect (ZMK issue 3522).
     # 2. Give the battery subscribe its own CCC discovery params, so the key
     #    subscribe cannot fail with -EBUSY. Reconnect when the key subscribe is
     #    missing (ZMK issue 3156).
     # 3. Report USB power and an inferred charge state in Battery Level Status
     #    (0x2BED).
+    # 4. Set the battery present bit in that field.
     # Go back to remote zmkfirmware when an upstream pin has the fixes.
     - name: zmk
       remote: n0x00x
       repo-path: zmk-fork
-      revision: 62540abd1476566b50d15a079e64683f8de123e8 # feat/bas-power-state
+      revision: 47d4ecc2e3ac4569e3af59adb36a0674702b975b # feat/bas-power-state
       import: app/west.yml
 
     - name: zmk-auto-layer

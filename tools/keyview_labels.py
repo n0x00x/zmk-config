@@ -41,7 +41,7 @@ PARAMS = {
 
 # Hold-taps that take a modifier and a key, like &ht LSHFT A. The positional
 # home-row mods differ only in when they hold, so they share one label rule.
-HOLD_TAPS = ("ht", "hm_l", "hm_rj", "hm_rk", "hm_rl")
+HOLD_TAPS = ("ht", "ht_num", "hm_l", "hm_rj", "hm_rk", "hm_rl")
 PARAMS.update({name: 2 for name in HOLD_TAPS})
 
 # &df takes a command and a layer, like &df DF_SEL 1. param_count reads it as 2.

@@ -78,6 +78,17 @@ class RealKeymap(unittest.TestCase):
             for p in own[name]:
                 self.assertNotIn(p, pos.split(), "%s lists its own position %s" % (name, p))
 
+    def test_number_layer_quote_shifts_right_after_a_number(self):
+        # &ht there typed "5'5" for a fast "5%" (log 2026-12-26 00:03:28 to 00:03:35).
+        with open(KEYMAP, encoding="utf-8") as f:
+            text = kl.strip_comments(f.read())
+        layer = re.search(r"\bnumsym_layer\s*\{\s*bindings = <(.*?)>;", text, re.S).group(1)
+        self.assertEqual(["&" + b.strip() for b in layer.split("&")[1:]][19], "&ht_num RSHFT SQT")
+        node = re.search(r"\bht_num:\s*\w+\s*\{(.*?)\};", text, re.S)
+        self.assertIsNotNone(node)
+        self.assertIn('flavor = "balanced"', node.group(1))
+        self.assertNotIn("require-prior-idle-ms", node.group(1))
+
     def test_thumb_layer_taps(self):
         self.assertEqual(self.key("BASE", 30), {"tap": "TAB", "hold": "NAV"})
         self.assertEqual(self.key("BASE", 33), {"tap": "SPACE", "hold": "NUMSYM"})

@@ -113,6 +113,19 @@
             bindings = <&kp>, <&kp>;
         };
 
+        // The quote key on the number layer. It has no require-prior-idle-ms, because
+        // "5%" typed fast puts this key within 150 ms of the 5, and &ht then types a
+        // quote and never holds Shift (log 2026-12-26). Balanced also makes Shift
+        // hold as soon as the next key is tapped, with no 200 ms wait.
+        ht_num: hold_tap_num {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            flavor = "balanced";
+            tapping-term-ms = <200>;
+            quick-tap-ms = <120>;
+            bindings = <&kp>, <&kp>;
+        };
+
         // Positional home-row mods. Balanced flavor, and a tap of a key that is not in
         // hold-trigger-key-positions makes the mod a tap. hold-trigger-on-release
         // decides when that key is released, so two mods can be held before a key.
@@ -259,7 +272,7 @@
             &kp N1     &kp N2     &kp N3     &kp N4     &kp N5         &kp N6     &kp N7     &kp N8     &kp N9     &kp N0
         //├──────────┼──────────┼──────────┼──────────┼──────────┤   ├──────────┼──────────┼──────────┼──────────┼──────────┤
         //│ ` ~      │ = +      │ - _     │  \ |      │  ; :     │   │ [ {      │ ] }      │          │          │          │
-            &kp GRAVE   &kp EQUAL  &kp MINUS  &kp BSLH   &kp SEMI       &kp LBKT   &kp RBKT   &trans     &trans     &trans
+            &kp GRAVE   &kp EQUAL  &kp MINUS  &kp BSLH   &kp SEMI       &kp LBKT   &kp RBKT   &trans     &trans     &ht_num RSHFT SQT
         //├──────────┼──────────┼──────────┼──────────┼──────────┤   ├──────────┼──────────┼──────────┼──────────┼──────────┤
         //│ LOCK     │ SHOT     │ EMOJI    │ F11      │ F12      │   │ BRI DN   │ BRI UP   │          │          │          │
             &kp LC(LG(Q)) &kp LS(LG(N4)) &emoji &kp F11  &kp F12        &kp C_BRI_DN &kp C_BRI_UP &trans     &trans     &trans

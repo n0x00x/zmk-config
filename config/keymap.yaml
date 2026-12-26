@@ -63,7 +63,7 @@ layers:
     - ']'
     - {t: ▽, type: trans}
     - {t: ▽, type: trans}
-    - {t: ▽, type: trans}
+    - {t: '''', h: RSHFT}
   - - LOCK
     - SHOT
     - EMOJI
